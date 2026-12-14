@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparación de Amplitudes de Ángulos - 1.º ESO</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Contenedor responsivo del canvas */
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 56vh;
+            min-height: 380px;
+            max-height: 620px;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Personalización suave de sliders */
+        input[type=range] {
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 sm:p-5">
+
+    <!-- Cabecera y Selector de Fases -->
+    <header class="max-w-6xl w-full mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2.5 py-0.5 text-xs font-bold tracking-wider uppercase bg-indigo-100 text-indigo-700 rounded-full">
+                    Matemáticas · 1.º ESO
+                </span>
+                <span id="phase-subtitle" class="text-xs font-semibold text-slate-500">
+                    Invariancia de la magnitud amplitud
+                </span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                ¿Qué ángulo tiene mayor abertura (amplitud)?
+            </h1>
+        </div>
+
+        <!-- Selector Principal de Fases de la Sesión -->
+        <nav class="inline-flex rounded-xl bg-slate-200/80 p-1 border border-slate-300 self-start md:self-center">
+            <button id="tabFases12" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white text-slate-900 shadow-xs">
+                Fases 1 y 2: Parejas y Papel Vegetal
+            </button>
+            <button id="tabFase3" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
+                Fase 3: GeoGebra Dinámico
+            </button>
+        </nav>
+    </header>
+
+    <!-- Área Principal -->
+    <main class="max-w-6xl w-full mx-auto my-3 flex-grow flex flex-col">
+
+        <!-- Sub-barra de selección de parejas (Visible en Fases 1 y 2) -->
+        <div id="pairs-bar" class="mb-2.5 flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1.5">Seleccionar caso:</span>
+                <button data-pair="A" class="pair-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-blue-600 text-white shadow-xs">
+                    Pareja A: Longitud de lados
+                </button>
+                <button data-pair="B" class="pair-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+                    Pareja B: Arco y superficie
+                </button>
+                <button data-pair="C" class="pair-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+                    Pareja C: Orientación espacial
+                </button>
+                <button data-pair="D" class="pair-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+                    Pareja D: Ángulo límite
+                </button>
+            </div>
+
+            <!-- Consigna rápida de la pareja -->
+            <div id="pair-prompt" class="text-xs sm:text-sm font-semibold text-slate-600 px-2">
+                Observa sin medir: ¿Cuál tiene mayor amplitud?
+            </div>
+        </div>
+
+        <!-- Lienzo Interactivo HTML5 Canvas -->
+        <div id="canvas-container" class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+            <canvas id="angleCanvas"></canvas>
+
+            <!-- Etiqueta superior izquierda dinámica -->
+            <div id="canvas-hint" class="absolute top-3 left-3 bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs flex items-center gap-2 pointer-events-none">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-700 inline-block"></span>
+                <span id="hint-text">Fase 1: Estimación visual · Fase 2: Usa el papel vegetal para comprobar</span>
+            </div>
+
+            <!-- Modal/Tarjeta superpuesta de Institucionalización (Fase 3) -->
+            <div id="institutional-card" class="hidden absolute inset-x-4 bottom-4 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:max-w-md bg-slate-900/95 text-white p-5 rounded-2xl shadow-xl border border-slate-700 backdrop-blur-sm transition-all">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                    <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full">
+                        Definición Matemática · Institucionalización
+                    </span>
+                    <button id="closeInstBtn" class="text-slate-400 hover:text-white font-bold text-sm px-1.5 cursor-pointer">✕</button>
+                </div>
+                <p class="text-sm sm:text-base leading-relaxed font-medium text-slate-100">
+                    «La <strong class="text-amber-300 font-extrabold">amplitud</strong> es la medida de la abertura o giro entre dos semirrectas con origen común (vértice), <strong class="text-emerald-300">independiente de la longitud de sus lados, del tamaño del arco o de su orientación</strong> en el plano.»
+                </p>
+            </div>
+        </div>
+
+        <!-- PANEL DE CONTROLES: FASES 1 Y 2 -->
+        <section id="controls-fases12" class="mt-3 bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+
+                <!-- Botones principales de comprobación empírica -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button id="btnSuperpose" class="px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition-all cursor-pointer bg-amber-400 hover:bg-amber-500 text-slate-950 shadow-xs border border-amber-500 flex items-center gap-2 active:scale-95">
+                        <span>📄</span>
+                        <span id="btnSuperposeText">Superponer con Papel Vegetal</span>
+                    </button>
+
+                    <button id="btnResetOverlay" class="hidden px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 active:scale-95">
+                        ↺ Retirar calco
+                    </button>
+
+                    <!-- Deslizador fino de rotación manual del calco (aparece cuando el papel vegetal está activo) -->
+                    <div id="manual-rotate-box" class="hidden items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
+                        <span class="text-xs font-bold text-amber-900">Girar calco:</span>
+                        <input type="range" id="overlayRotateSlider" min="-180" max="180" value="0" class="w-24 sm:w-32">
+                    </div>
+                </div>
+
+                <!-- Botón Opcional de Medidas / Solución -->
+                <div class="flex items-center gap-3">
+                    <button id="btnToggleMeasures" class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all cursor-pointer bg-slate-800 hover:bg-slate-900 text-white shadow-xs flex items-center gap-2 active:scale-95">
+                        <span>👁️</span>
+                        <span id="btnMeasuresText">Mostrar medidas / Solución</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Explicación didáctica revelada al pulsar "Mostrar medidas / Solución" -->
+            <div id="solution-banner" class="hidden mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+                <div id="solution-text" class="font-semibold text-slate-700 bg-emerald-50 border border-emerald-200 text-emerald-900 px-3.5 py-2 rounded-xl w-full">
+                    <!-- Se rellena dinámicamente según la pareja -->
+                </div>
+            </div>
+        </section>
+
+        <!-- PANEL DE CONTROLES: FASE 3 (GEOGEBRA DINÁMICO) -->
+        <section id="controls-fase3" class="hidden mt-3 bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                <!-- Slider 1: Longitud de lados -->
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="sliderLength" class="text-xs font-extrabold text-slate-700">1. Longitud de los lados</label>
+                        <span id="valLength" class="text-xs font-extrabold text-blue-600 bg-blue-100 px-2 py-0.5 rounded-md">6,0 cm</span>
+                    </div>
+                    <input type="range" id="sliderLength" min="3" max="15" step="0.5" value="6" class="w-full">
+                    <p class="text-[11px] text-slate-500 mt-1">Estira las semirrectas: ¿cambia la abertura?</p>
+                </div>
+
+                <!-- Slider 2: Radio del arco -->
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="sliderArc" class="text-xs font-extrabold text-slate-700">2. Radio del arco</label>
+                        <span id="valArc" class="text-xs font-extrabold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">2,0 cm</span>
+                    </div>
+                    <input type="range" id="sliderArc" min="0.8" max="6.5" step="0.2" value="2" class="w-full">
+                    <div class="flex items-center justify-between mt-1">
+                        <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                            <input type="checkbox" id="checkShadeSector" checked class="rounded text-amber-500 cursor-pointer">
+                            <span>Sombrear sector</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Slider 3: Orientación / Giro -->
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="sliderRotation" class="text-xs font-extrabold text-slate-700">3. Orientación / Giro</label>
+                        <span id="valRotation" class="text-xs font-extrabold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-md">0°</span>
+                    </div>
+                    <input type="range" id="sliderRotation" min="0" max="360" step="5" value="0" class="w-full">
+                    <p class="text-[11px] text-slate-500 mt-1">Rota el ángulo en el plano.</p>
+                </div>
+
+                <!-- Slider 4: Amplitud real -->
+                <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-200">
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="sliderAmplitude" class="text-xs font-extrabold text-emerald-900">4. Amplitud (Abertura)</label>
+                        <span id="valAmplitude" class="text-xs font-extrabold text-emerald-800 bg-emerald-200 px-2 py-0.5 rounded-md">40°</span>
+                    </div>
+                    <input type="range" id="sliderAmplitude" min="15" max="180" step="5" value="40" class="w-full accent-emerald-600">
+                    <p class="text-[11px] text-emerald-700 mt-1">Modifica el giro entre semirrectas.</p>
+                </div>
+            </div>
+
+            <!-- Barra inferior de institucionalización -->
+            <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <span class="text-xs font-semibold text-slate-500">
+                    Mueve los controles 1, 2 y 3 para comprobar que la amplitud (<strong class="text-emerald-700" id="footerAmpBadge">40°</strong>) permanece invariante.
+                </span>
+                <button id="btnShowInst" class="px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm transition-all cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center gap-2 active:scale-95">
+                    <span>🎓</span>
+                    <span>Mostrar institucionalización</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- REFERENCIAS AL DOM ---
+        const canvas = document.getElementById('angleCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+
+        const tabFases12 = document.getElementById('tabFases12');
+        const tabFase3 = document.getElementById('tabFase3');
+        const pairsBar = document.getElementById('pairs-bar');
+        const controlsFases12 = document.getElementById('controls-fases12');
+        const controlsFase3 = document.getElementById('controls-fase3');
+        const pairButtons = document.querySelectorAll('.pair-btn');
+        const pairPrompt = document.getElementById('pair-prompt');
+        const hintText = document.getElementById('hint-text');
+
+        // Controles Fases 1 y 2
+        const btnSuperpose = document.getElementById('btnSuperpose');
+        const btnSuperposeText = document.getElementById('btnSuperposeText');
+        const btnResetOverlay = document.getElementById('btnResetOverlay');
+        const manualRotateBox = document.getElementById('manual-rotate-box');
+        const overlayRotateSlider = document.getElementById('overlayRotateSlider');
+        const btnToggleMeasures = document.getElementById('btnToggleMeasures');
+        const btnMeasuresText = document.getElementById('btnMeasuresText');
+        const solutionBanner = document.getElementById('solution-banner');
+        const solutionText = document.getElementById('solution-text');
+
+        // Controles Fase 3
+        const sliderLength = document.getElementById('sliderLength');
+        const valLength = document.getElementById('valLength');
+        const sliderArc = document.getElementById('sliderArc');
+        const valArc = document.getElementById('valArc');
+        const checkShadeSector = document.getElementById('checkShadeSector');
+        const sliderRotation = document.getElementById('sliderRotation');
+        const valRotation = document.getElementById('valRotation');
+        const sliderAmplitude = document.getElementById('sliderAmplitude');
+        const valAmplitude = document.getElementById('valAmplitude');
+        const footerAmpBadge = document.getElementById('footerAmpBadge');
+        const btnShowInst = document.getElementById('btnShowInst');
+        const institutionalCard = document.getElementById('institutional-card');
+        const closeInstBtn = document.getElementById('closeInstBtn');
+
+        // --- DEFINICIÓN DE LAS 4 PAREJAS DE LA ACTIVIDAD ---
+        // Ángulos en grados matemáticos estándar (0° = derecha, sentido antihorario positivo)
+        const PAIRS_DATA = {
+            A: {
+                title: 'Pareja A: Longitud de lados',
+                prompt: 'Observa el Ángulo 1 y el Ángulo 2: ¿Cuál tiene mayor amplitud?',
+                angle1: {
+                    label: 'Ángulo 1',
+                    deg: 40,
+                    baseRot: 0,       // Lado base horizontal hacia la derecha
+                    sideCm: 3.2,      // Lados cortos (3 cm)
+                    arcCm: 1.3,
+                    shaded: false
+                },
+                angle2: {
+                    label: 'Ángulo 2',
+                    deg: 40,
+                    baseRot: 0,
+                    sideCm: 11.5,     // Lados largos (12 cm)
+                    arcCm: 2.2,
+                    shaded: false
+                },
+                solution: '¡Tienen exactamente la MISMA amplitud (40°)! Aunque el Ángulo 2 tiene lados cuatro veces más largos (12 cm frente a 3 cm), la abertura entre sus semirrectas es idéntica.'
+            },
+            B: {
+                title: 'Pareja B: Tamaño del arco y superficie',
+                prompt: 'Fíjate en el arco y la zona sombreada: ¿Qué ángulo es más abierto?',
+                angle1: {
+                    label: 'Ángulo 1',
+                    deg: 65,
+                    baseRot: 0,
+                    sideCm: 7.0,
+                    arcCm: 1.1,       // Arco muy próximo al vértice
+                    shaded: false
+                },
+                angle2: {
+                    label: 'Ángulo 2',
+                    deg: 45,
+                    baseRot: 0,
+                    sideCm: 8.5,
+                    arcCm: 6.2,       // Arco muy amplio cercano a los extremos
+                    shaded: true      // Sector interior sombreado amarillo/naranja suave
+                },
+                solution: '¡El Ángulo 1 (65°) tiene MAYOR amplitud que el Ángulo 2 (45°)! El radio del arco o el área sombreada engañan visualmente, pero no miden la abertura del ángulo.'
+            },
+            C: {
+                title: 'Pareja C: Orientación espacial',
+                prompt: 'Uno está apoyado en horizontal y otro girado: ¿Cuál tiene mayor abertura?',
+                angle1: {
+                    label: 'Ángulo 1',
+                    deg: 90,
+                    baseRot: 0,       // En forma de L clásica
+                    sideCm: 6.5,
+                    arcCm: 1.6,
+                    shaded: false,
+                    rightMark: true
+                },
+                angle2: {
+                    label: 'Ángulo 2',
+                    deg: 90,
+                    baseRot: 45,      // Rotado 45° (en V con el vértice apuntando hacia abajo)
+                    sideCm: 6.5,
+                    arcCm: 1.6,
+                    shaded: false,
+                    rightMark: true
+                },
+                solution: '¡Ambos miden exactamente 90° (ángulos rectos)! Girar un ángulo en el plano cambia su posición, pero conserva intacta su amplitud.'
+            },
+            D: {
+                title: 'Pareja D: Ángulo límite',
+                prompt: 'Observa el vértice marcado en el Ángulo 1 frente al Ángulo 2: ¿Cuál es mayor?',
+                angle1: {
+                    label: 'Ángulo 1',
+                    deg: 180,
+                    baseRot: 0,       // Semirrectas opuestas (0° y 180°)
+                    sideCm: 5.2,
+                    arcCm: 1.8,
+                    shaded: false
+                },
+                angle2: {
+                    label: 'Ángulo 2',
+                    deg: 150,
+                    baseRot: 0,       // Obtuso de 150°
+                    sideCm: 6.2,
+                    arcCm: 1.8,
+                    shaded: false
+                },
+                solution: '¡El Ángulo 1 (180°, ángulo llano) es MAYOR que el Ángulo 2 (150°, obtuso)! Aunque parezca una línea recta, el punto central marca el vértice de dos semirrectas opuestas.'
+            }
+        };
+
+        // --- ESTADO GLOBAL DE LA APLICACIÓN ---
+        let state = {
+            mode: 'fases12',       // 'fases12' | 'fase3'
+            currentPair: 'A',
+            showMeasures: false,
+
+            // Estado del papel vegetal (Fase 2)
+            overlayActive: false,
+            overlayX: 0,
+            overlayY: 0,
+            overlayRot: 0,        // En grados
+            isAnimatingOverlay: false,
+            isDraggingOverlay: false,
+            dragOffsetX: 0,
+            dragOffsetY: 0,
+
+            // Estado Fase 3 (GeoGebra Dinámico)
+            ggbLength: 6.0,
+            ggbArc: 2.0,
+            ggbShade: true,
+            ggbRotation: 0,
+            ggbAmplitude: 40
+        };
+
+        // Coordenadas calculadas de los vértices en el lienzo
+        let layout = {
+            unit: 32,
+            v1: { x: 0, y: 0 },
+            v2: { x: 0, y: 0 }
+        };
+
+        /**
+         * Redimensiona el canvas adaptándose a pantallas Retina / Pizarras Digitales
+         */
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            computeLayout();
+            draw();
+        }
+
+        /**
+         * Calcula las posiciones óptimas de los vértices según el tamaño del lienzo
+         */
+        function computeLayout() {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            // Escala dinámica: 1 cm en pantalla
+            layout.unit = Math.max(20, Math.min(36, Math.floor(w / 28)));
+
+            // Posición de Ángulo 1 (izquierda) y Ángulo 2 (derecha)
+            const pair = state.currentPair;
+            if (pair === 'D') {
+                // En pareja D los ángulos son muy anchos (180° y 150°), centramos bien cada mitad
+                layout.v1 = { x: w * 0.26, y: h * 0.66 };
+                layout.v2 = { x: w * 0.74, y: h * 0.66 };
+            } else if (pair === 'C') {
+                layout.v1 = { x: w * 0.22, y: h * 0.72 };
+                layout.v2 = { x: w * 0.68, y: h * 0.74 };
+            } else {
+                layout.v1 = { x: w * 0.16, y: h * 0.74 };
+                layout.v2 = { x: w * 0.54, y: h * 0.74 };
+            }
+
+            // Si el papel vegetal no está activo, su posición de partida coincide con v1
+            if (!state.overlayActive && !state.isAnimatingOverlay) {
+                state.overlayX = layout.v1.x;
+                state.overlayY = layout.v1.y;
+                state.overlayRot = PAIRS_DATA[pair].angle1.baseRot;
+            }
+        }
+
+        /**
+         * Dibuja un ángulo completo dado su vértice, abertura, rotación base, longitud de lados y arco
+         */
+        function drawAngleShape(options) {
+            const {
+                vx, vy, deg, baseRot, sidePx, arcPx,
+                color, fillColor, lineWidth,
+                showVertexDot, label, showDegreeText,
+                isOverlay
+            } = options;
+
+            const radStart = (-baseRot * Math.PI) / 180;
+            const radEnd = (-(baseRot + deg) * Math.PI) / 180;
+
+            ctx.save();
+
+            // 1. Sombreado interior del sector (si procede)
+            if (fillColor) {
+                ctx.beginPath();
+                ctx.moveTo(vx, vy);
+                ctx.arc(vx, vy, arcPx, radStart, radEnd, true);
+                ctx.closePath();
+                ctx.fillStyle = fillColor;
+                ctx.fill();
+            }
+
+            // 2. Arco indicador de amplitud
+            ctx.beginPath();
+            ctx.arc(vx, vy, arcPx, radStart, radEnd, true);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = isOverlay ? 2.5 : 2.2;
+            ctx.stroke();
+
+            // Pequeñas flechas en los extremos del arco para enfatizar la abertura/giro
+            drawArcArrowhead(vx, vy, arcPx, radEnd, color);
+
+            // 3. Semirrectas (Lados del ángulo)
+            ctx.beginPath();
+            // Lado 1
+            ctx.moveTo(vx, vy);
+            ctx.lineTo(vx + sidePx * Math.cos(radStart), vy + sidePx * Math.sin(radStart));
+            // Lado 2
+            ctx.moveTo(vx, vy);
+            ctx.lineTo(vx + sidePx * Math.cos(radEnd), vy + sidePx * Math.sin(radEnd));
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth || 3.5;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // 4. Punto del vértice
+            if (showVertexDot) {
+                ctx.beginPath();
+                ctx.arc(vx, vy, isOverlay ? 6 : 5.5, 0, Math.PI * 2);
+                ctx.fillStyle = isOverlay ? '#d97706' : color;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+            }
+
+            // 5. Etiqueta del ángulo (ej. "Ángulo 1")
+            if (label) {
+                ctx.font = '800 15px Inter, sans-serif';
+                ctx.fillStyle = color;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText(label, vx, vy + 18);
+            }
+
+            // 6. Valor numérico en grados (solo si showDegreeText es true)
+            if (showDegreeText) {
+                const midRad = (radStart + radEnd) / 2;
+                const textDist = Math.max(arcPx + 24, 46);
+                const tx = vx + textDist * Math.cos(midRad);
+                const ty = vy + textDist * Math.sin(midRad);
+
+                const badgeText = `${deg}°`;
+                ctx.font = '800 14px Inter, sans-serif';
+                const metrics = ctx.measureText(badgeText);
+                const padX = 8;
+                const boxW = metrics.width + padX * 2;
+                const boxH = 24;
+
+                ctx.fillStyle = isOverlay ? '#fef3c7' : '#eff6ff';
+                ctx.strokeStyle = isOverlay ? '#d97706' : '#3b82f6';
+                ctx.lineWidth = 1.5;
+                roundRect(ctx, tx - boxW / 2, ty - boxH / 2, boxW, boxH, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = isOverlay ? '#92400e' : '#1d4ed8';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(badgeText, tx, ty);
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * Dibuja una pequeña punta de flecha al final del arco para visualizar el giro
+         */
+        function drawArcArrowhead(vx, vy, r, endAngleRad, color) {
+            if (r < 14) return;
+            const ex = vx + r * Math.cos(endAngleRad);
+            const ey = vy + r * Math.sin(endAngleRad);
+            // Tangente en sentido antihorario (en coordenadas de pantalla y invertida)
+            const tangentAngle = endAngleRad - Math.PI / 2;
+            const headLen = 7;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(ex, ey);
+            ctx.lineTo(ex - headLen * Math.cos(tangentAngle - 0.45), ey - headLen * Math.sin(tangentAngle - 0.45));
+            ctx.moveTo(ex, ey);
+            ctx.lineTo(ex - headLen * Math.cos(tangentAngle + 0.45), ey - headLen * Math.sin(tangentAngle + 0.45));
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        /**
+         * Dibuja la lámina translúcida de Papel Vegetal y el ángulo calcado encima
+         */
+        function drawTracingPaperOverlay(pairData) {
+            const a1 = pairData.angle1;
+            const sidePx = a1.sideCm * layout.unit;
+            const arcPx = a1.arcCm * layout.unit;
+
+            ctx.save();
+
+            // 1. Dibujar la hoja de papel vegetal translúcida centrada alrededor del calco
+            ctx.translate(state.overlayX, state.overlayY);
+            ctx.rotate((-state.overlayRot * Math.PI) / 180);
+
+            const sheetMargin = 34;
+            const sheetW = Math.max(170, sidePx + sheetMargin * 2);
+            const sheetH = Math.max(150, sidePx + sheetMargin * 1.8);
+            const offsetX = a1.deg >= 150 ? -sheetW / 2 : -sheetMargin;
+            const offsetY = -sheetH + sheetMargin;
+
+            // Sombra suave de la lámina
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+            ctx.shadowBlur = 14;
+            ctx.shadowOffsetX = 3;
+            ctx.shadowOffsetY = 5;
+
+            // Fondo translúcido amarillento/crema característico del papel vegetal
+            ctx.fillStyle = 'rgba(254, 249, 195, 0.62)';
+            roundRect(ctx, offsetX, offsetY, sheetW, sheetH, 10);
+            ctx.fill();
+
+            // Quitar sombra para el borde y el trazo
+            ctx.shadowColor = 'transparent';
+            ctx.strokeStyle = 'rgba(217, 119, 6, 0.65)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Etiqueta discreta "Papel vegetal (Calco Ángulo 1)"
+            ctx.font = '700 11px Inter, sans-serif';
+            ctx.fillStyle = '#b45309';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText('📄 Calco: Ángulo 1 (arrástrame)', offsetX + 10, offsetY + 8);
+
+            ctx.restore();
+
+            // 2. Dibujar el Ángulo 1 calcado en tinta naranja/ámbar intensa
+            drawAngleShape({
+                vx: state.overlayX,
+                vy: state.overlayY,
+                deg: a1.deg,
+                baseRot: state.overlayRot,
+                sidePx: sidePx,
+                arcPx: arcPx,
+                color: '#d97706',
+                fillColor: 'rgba(245, 158, 11, 0.22)',
+                lineWidth: 4,
+                showVertexDot: true,
+                label: '',
+                showDegreeText: state.showMeasures,
+                isOverlay: true
+            });
+        }
+
+        /**
+         * Dibuja una cuadrícula suave de fondo (para la Fase 3 tipo GeoGebra)
+         */
+        function drawSoftGrid(w, h, unit, cx, cy) {
+            ctx.save();
+            ctx.lineWidth = 1;
+            for (let x = cx % unit; x < w; x += unit) {
+                const idx = Math.round((x - cx) / unit);
+                ctx.strokeStyle = idx === 0 ? '#cbd5e1' : '#f1f5f9';
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let y = cy % unit; y < h; y += unit) {
+                const idx = Math.round((y - cy) / unit);
+                ctx.strokeStyle = idx === 0 ? '#cbd5e1' : '#f1f5f9';
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        /**
+         * Renderizado principal del Canvas según el modo activo
+         */
+        function draw() {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            ctx.clearRect(0, 0, w, h);
+
+            if (state.mode === 'fases12') {
+                const pairData = PAIRS_DATA[state.currentPair];
+
+                // Línea divisoria central sutil entre los dos ángulos
+                ctx.save();
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                ctx.moveTo(w * 0.45, 45);
+                ctx.lineTo(w * 0.45, h - 25);
+                ctx.stroke();
+                ctx.restore();
+
+                // Dibujar Ángulo 1 (Izquierda)
+                const a1 = pairData.angle1;
+                drawAngleShape({
+                    vx: layout.v1.x,
+                    vy: layout.v1.y,
+                    deg: a1.deg,
+                    baseRot: a1.baseRot,
+                    sidePx: a1.sideCm * layout.unit,
+                    arcPx: a1.arcCm * layout.unit,
+                    color: '#1e293b',
+                    fillColor: a1.shaded ? 'rgba(251, 191, 36, 0.28)' : 'rgba(59, 130, 246, 0.08)',
+                    lineWidth: 3.5,
+                    showVertexDot: true,
+                    label: a1.label,
+                    showDegreeText: state.showMeasures,
+                    isOverlay: false
+                });
+
+                // Dibujar Ángulo 2 (Derecha)
+                const a2 = pairData.angle2;
+                drawAngleShape({
+                    vx: layout.v2.x,
+                    vy: layout.v2.y,
+                    deg: a2.deg,
+                    baseRot: a2.baseRot,
+                    sidePx: a2.sideCm * layout.unit,
+                    arcPx: a2.arcCm * layout.unit,
+                    color: '#1e293b',
+                    fillColor: a2.shaded ? 'rgba(251, 191, 36, 0.34)' : 'rgba(59, 130, 246, 0.08)',
+                    lineWidth: 3.5,
+                    showVertexDot: true,
+                    label: a2.label,
+                    showDegreeText: state.showMeasures,
+                    isOverlay: false
+                });
+
+                // Si el papel vegetal está activo o animándose, dibujarlo encima
+                if (state.overlayActive || state.isAnimatingOverlay) {
+                    drawTracingPaperOverlay(pairData);
+                }
+
+            } else {
+                // --- FASE 3: EXPLORACIÓN DINÁMICA TIPO GEOGEBRA ---
+                const cx = w * 0.5;
+                const cy = h * 0.62;
+                const unit = Math.max(22, Math.min(34, Math.floor(w / 32)));
+
+                drawSoftGrid(w, h, unit, cx, cy);
+
+                const sidePx = state.ggbLength * unit;
+                const arcPx = Math.min(state.ggbArc * unit, sidePx - 6);
+
+                drawAngleShape({
+                    vx: cx,
+                    vy: cy,
+                    deg: state.ggbAmplitude,
+                    baseRot: state.ggbRotation,
+                    sidePx: sidePx,
+                    arcPx: Math.max(18, arcPx),
+                    color: '#2563eb',
+                    fillColor: state.ggbShade ? 'rgba(16, 185, 129, 0.20)' : null,
+                    lineWidth: 4,
+                    showVertexDot: true,
+                    label: 'Vértice O',
+                    showDegreeText: true,
+                    isOverlay: false
+                });
+
+                // Etiquetas métricas de longitud de lado en pantalla (estilo GeoGebra)
+                const radStart = (-state.ggbRotation * Math.PI) / 180;
+                const midSideX = cx + (sidePx * 0.55) * Math.cos(radStart);
+                const midSideY = cy + (sidePx * 0.55) * Math.sin(radStart);
+
+                ctx.save();
+                ctx.font = '700 12px Inter, sans-serif';
+                ctx.fillStyle = '#475569';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Lado = ${state.ggbLength.toFixed(1).replace('.', ',')} cm`, midSideX, midSideY + 18);
+                ctx.restore();
+            }
+        }
+
+        /**
+         * Utilidad para rectángulos con esquinas redondeadas en Canvas
+         */
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        // --- ANIMACIÓN SUAVE DEL PAPEL VEGETAL (FASE 2) ---
+        function animateOverlayToTarget() {
+            const pairData = PAIRS_DATA[state.currentPair];
+            const startX = layout.v1.x;
+            const startY = layout.v1.y;
+            const startRot = pairData.angle1.baseRot;
+
+            const targetX = layout.v2.x;
+            const targetY = layout.v2.y;
+            const targetRot = pairData.angle2.baseRot;
+
+            state.overlayActive = true;
+            state.isAnimatingOverlay = true;
+            btnResetOverlay.classList.remove('hidden');
+            manualRotateBox.classList.remove('hidden');
+            manualRotateBox.classList.add('flex');
+            btnSuperposeText.textContent = 'Volver a alinear vértices';
+
+            const duration = 950; // ms
+            const startTime = performance.now();
+
+            function step(now) {
+                const elapsed = now - startTime;
+                const t = Math.min(1, elapsed / duration);
+                // Curva suave easeInOutCubic
+                const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+                state.overlayX = startX + (targetX - startX) * ease;
+                state.overlayY = startY + (targetY - startY) * ease;
+                state.overlayRot = startRot + (targetRot - startRot) * ease;
+                overlayRotateSlider.value = Math.round(state.overlayRot);
+
+                draw();
+
+                if (t < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    state.isAnimatingOverlay = false;
+                    hintText.textContent = 'Papel vegetal superpuesto: puedes arrastrar el calco o girarlo manualmente para comprobar';
+                }
+            }
+
+            requestAnimationFrame(step);
+        }
+
+        function resetOverlay() {
+            state.overlayActive = false;
+            state.isAnimatingOverlay = false;
+            btnResetOverlay.classList.add('hidden');
+            manualRotateBox.classList.add('hidden');
+            manualRotateBox.classList.remove('flex');
+            btnSuperposeText.textContent = 'Superponer con Papel Vegetal';
+            hintText.textContent = 'Fase 1: Estimación visual · Fase 2: Usa el papel vegetal para comprobar';
+            computeLayout();
+            draw();
+        }
+
+        // --- ARRASTRE MANUAL DEL PAPEL VEGETAL CON RATÓN O DEDO ---
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (state.mode !== 'fases12' || !state.overlayActive || state.isAnimatingOverlay) return;
+            const pos = getPointerPos(e);
+            // Comprobar si pulsa cerca del vértice o área del calco
+            const dist = Math.hypot(pos.x - state.overlayX, pos.y - state.overlayY);
+            if (dist < 180) {
+                state.isDraggingOverlay = true;
+                state.dragOffsetX = pos.x - state.overlayX;
+                state.dragOffsetY = pos.y - state.overlayY;
+                canvas.setPointerCapture(e.pointerId);
+                canvas.style.cursor = 'grabbing';
+            }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (state.mode !== 'fases12' || !state.overlayActive) return;
+            const pos = getPointerPos(e);
+
+            if (state.isDraggingOverlay) {
+                state.overlayX = pos.x - state.dragOffsetX;
+                state.overlayY = pos.y - state.dragOffsetY;
+                draw();
+            } else {
+                const dist = Math.hypot(pos.x - state.overlayX, pos.y - state.overlayY);
+                canvas.style.cursor = dist < 180 ? 'grab' : 'default';
+            }
+        });
+
+        function stopOverlayDrag(e) {
+            if (state.isDraggingOverlay) {
+                state.isDraggingOverlay = false;
+                if (e.pointerId !== undefined) {
+                    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+                }
+                canvas.style.cursor = 'grab';
+            }
+        }
+
+        canvas.addEventListener('pointerup', stopOverlayDrag);
+        canvas.addEventListener('pointercancel', stopOverlayDrag);
+
+        // --- EVENTOS DE NAVEGACIÓN Y CONTROLES ---
+
+        // Cambio entre Fases 1-2 y Fase 3
+        tabFases12.addEventListener('click', () => {
+            state.mode = 'fases12';
+            tabFases12.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white text-slate-900 shadow-xs';
+            tabFase3.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+
+            pairsBar.classList.remove('hidden');
+            controlsFases12.classList.remove('hidden');
+            controlsFase3.classList.add('hidden');
+            institutionalCard.classList.add('hidden');
+            hintText.textContent = state.overlayActive
+                ? 'Papel vegetal superpuesto: puedes arrastrar el calco o girarlo manualmente'
+                : 'Fase 1: Estimación visual · Fase 2: Usa el papel vegetal para comprobar';
+            resizeCanvas();
+        });
+
+        tabFase3.addEventListener('click', () => {
+            state.mode = 'fase3';
+            tabFase3.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer bg-blue-600 text-white shadow-xs';
+            tabFases12.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+
+            pairsBar.classList.add('hidden');
+            controlsFases12.classList.add('hidden');
+            controlsFase3.classList.remove('hidden');
+            hintText.textContent = 'Fase 3: Estira los lados, cambia el arco o gira el ángulo; observa que la abertura no varía';
+            resizeCanvas();
+        });
+
+        // Selección de Pareja (A, B, C, D)
+        pairButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selected = btn.getAttribute('data-pair');
+                state.currentPair = selected;
+
+                pairButtons.forEach(b => {
+                    b.className = 'pair-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200';
+                });
+                btn.className = 'pair-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-blue-600 text-white shadow-xs';
+
+                pairPrompt.textContent = PAIRS_DATA[selected].prompt;
+                solutionText.textContent = PAIRS_DATA[selected].solution;
+
+                resetOverlay();
+            });
+        });
+
+        // Botón Superponer Papel Vegetal
+        btnSuperpose.addEventListener('click', animateOverlayToTarget);
+        btnResetOverlay.addEventListener('click', resetOverlay);
+
+        // Slider de rotación manual del calco
+        overlayRotateSlider.addEventListener('input', (e) => {
+            state.overlayRot = parseFloat(e.target.value);
+            draw();
+        });
+
+        // Botón Mostrar Medidas / Solución
+        btnToggleMeasures.addEventListener('click', () => {
+            state.showMeasures = !state.showMeasures;
+            if (state.showMeasures) {
+                btnMeasuresText.textContent = 'Ocultar medidas';
+                solutionBanner.classList.remove('hidden');
+                solutionText.textContent = PAIRS_DATA[state.currentPair].solution;
+            } else {
+                btnMeasuresText.textContent = 'Mostrar medidas / Solución';
+                solutionBanner.classList.add('hidden');
+            }
+            draw();
+        });
+
+        // Controles Fase 3 (Sliders GeoGebra)
+        sliderLength.addEventListener('input', (e) => {
+            state.ggbLength = parseFloat(e.target.value);
+            valLength.textContent = `${state.ggbLength.toFixed(1).replace('.', ',')} cm`;
+            draw();
+        });
+
+        sliderArc.addEventListener('input', (e) => {
+            state.ggbArc = parseFloat(e.target.value);
+            valArc.textContent = `${state.ggbArc.toFixed(1).replace('.', ',')} cm`;
+            draw();
+        });
+
+        checkShadeSector.addEventListener('change', (e) => {
+            state.ggbShade = e.target.checked;
+            draw();
+        });
+
+        sliderRotation.addEventListener('input', (e) => {
+            state.ggbRotation = parseInt(e.target.value, 10);
+            valRotation.textContent = `${state.ggbRotation}°`;
+            draw();
+        });
+
+        sliderAmplitude.addEventListener('input', (e) => {
+            state.ggbAmplitude = parseInt(e.target.value, 10);
+            valAmplitude.textContent = `${state.ggbAmplitude}°`;
+            footerAmpBadge.textContent = `${state.ggbAmplitude}°`;
+            draw();
+        });
+
+        // Institucionalización (Mostrar / Cerrar tarjeta)
+        btnShowInst.addEventListener('click', () => {
+            institutionalCard.classList.toggle('hidden');
+        });
+        closeInstBtn.addEventListener('click', () => {
+            institutionalCard.classList.add('hidden');
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Inicialización al cargar
+        window.onload = function () {
+            pairPrompt.textContent = PAIRS_DATA.A.prompt;
+            solutionText.textContent = PAIRS_DATA.A.solution;
+            resizeCanvas();
+        };
+    </script>
+</body>
+</html>
